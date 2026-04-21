@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Master Pro | V3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; overflow: hidden; }
+        .active-link { background: #4f46e5; color: white !important; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <!-- TELA DE ACESSO (LOGIN / CADASTRO) -->
+    <div id="authPage" class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-md">
+            <div class="text-center mb-8">
+                <h2 id="authTitle" class="text-3xl font-black text-slate-800 tracking-tighter text-indigo-600">FINANCE PRO</h2>
+                <p id="authSubtitle" class="text-slate-400 text-sm">Entre ou crie sua conta gratuita</p>
+            </div>
+            <div class="space-y-4">
+                <input type="text" id="authUser" placeholder="Usuário" class="w-full p-4 bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-2xl outline-none">
+                <input type="password" id="authPass" placeholder="Senha" class="w-full p-4 bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-2xl outline-none">
+                
+                <div class="flex gap-2">
+                    <button onclick="handleAuth('login')" class="flex-1 bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-lg hover:bg-indigo-700 transition">Entrar</button>
+                    <button onclick="handleAuth('signup')" class="flex-1 bg-slate-100 text-slate-600 font-bold py-4 rounded-2xl hover:bg-slate-200 transition">Cadastrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ESTRUTURA PRINCIPAL -->
+    <div id="appInterface" class="hidden flex h-screen">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-64 bg-slate-900 text-white p-6 flex flex-col hidden md:flex">
+            <div class="flex items-center gap-3 mb-10">
+                <div class="bg-indigo-500 p-2 rounded-lg"><i class="fas fa-wallet text-xl"></i></div>
+                <span class="text-xl font-bold tracking-tighter uppercase italic">MasterPro</span>
+            </div>
+            
+            <nav class="flex-1 space-y-2">
+                <button onclick="showView('dashView', this)" class="menu-btn active-link w-full flex items-center gap-3 p-4 rounded-2xl text-slate-400 hover:text-white transition">
+                    <i class="fas fa-th-large"></i> Dashboard
+                </button>
+                <button onclick="showView('listView', this)" class="menu-btn w-full flex items-center gap-3 p-4 rounded-2xl text-slate-400 hover:text-white transition">
+                    <i class="fas fa-list"></i> Minhas Listas
+                </button>
+                <button onclick="showView('reportView', this)" class="menu-btn w-full flex items-center gap-3 p-4 rounded-2xl text-slate-400 hover:text-white transition">
+                    <i class="fas fa-chart-pie"></i> Relatórios
+                </button>
+            </nav>
+
+            <div class="mt-auto p-4 bg-slate-800 rounded-2xl flex items-center gap-3">
+                <img id="avatarImg" src="" class="w-10 h-10 rounded-full border-2 border-indigo-400">
+                <div class="overflow-hidden">
+                    <p id="displayUserName" class="font-bold text-xs truncate">Usuário</p>
+                    <button onclick="logout()" class="text-[10px] text-red-400 font-black uppercase tracking-widest hover:text-red-300">Sair</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ÁREA DE CONTEÚDO -->
+        <main class="flex-1 overflow-y-auto bg-slate-50">
+            
+            <!-- VIEW: DASHBOARD -->
+            <section id="dashView" class="view p-8">
+                <div class="flex justify-between items-center mb-8">
+                    <div>
+                        <h2 class="text-3xl font-black text-slate-800">Resumo Geral</h2>
+                        <p class="text-slate-500">Acompanhe seu desempenho financeiro.</p>
+                    </div>
+                    <button onclick="openModal()" class="bg-indigo-600 text-white px-6 py-3 rounded-2xl font-bold shadow-lg hover:scale-105 transition">+ Novo Gasto</button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+                        <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-2">Gasto Mês Atual</p>
+                        <h3 id="txtMes" class="text-3xl font-black text-indigo-600">R$ 0,00</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+                        <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-2">Gasto Ano Atual</p>
+                        <h3 id="txtAno" class="text-3xl font-black text-slate-800">R$ 0,00</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+                        <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-2">Média p/ Item</p>
+                        <h3 id="txtMedia" class="text-3xl font-black text-emerald-500">R$ 0,00</h3>
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm h-80">
+                    <h4 class="font-bold text-slate-700 mb-4">Gráfico por Categoria</h4>
+                    <canvas id="mainChart"></canvas>
+                </div>
+            </section>
+
+            <!-- VIEW: MINHAS LISTAS -->
+            <section id="listView" class="view p-8 hidden">
+                <h2 class="text-3xl font-black text-slate-800 mb-8">Minhas Transações</h2>
+                <div id="transacoesContainer" class="space-y-3">
+                    <!-- Gerado por JS -->
+                </div>
+            </section>
+
+            <!-- VIEW: RELATÓRIOS -->
+            <section id="reportView" class="view p-8 hidden">
+                <h2 class="text-3xl font-black text-slate-800 mb-8">Relatórios de Exportação</h2>
+                <div class="bg-indigo-900 text-white p-10 rounded-3xl shadow-xl flex flex-col items-center text-center">
+                    <i class="fas fa-file-pdf text-6xl mb-4 opacity-50"></i>
+                    <h3 class="text-xl font-bold mb-2">Relatório Consolidado</h3>
+                    <p class="text-indigo-200 mb-6 max-w-sm text-sm">Gere um documento PDF completo com todos os seus gastos organizados por data e categoria.</p>
+                    <button onclick="gerarPDF()" class="bg-white text-indigo-600 px-10 py-4 rounded-2xl font-black hover:bg-indigo-50 transition">BAIXAR PDF AGORA</button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL DE CADASTRO DE GASTO -->
+    <div id="modalAdd" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl scale-up">
+            <h3 class="text-xl font-bold mb-6 text-slate-800">Novo Registro</h3>
+            <div class="space-y-4">
+                <input type="text" id="inNome" placeholder="Descrição" class="w-full p-4 bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-2xl outline-none">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="number" id="inPreco" placeholder="Valor R$" class="p-4 bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-2xl outline-none font-mono">
+                    <input type="date" id="inData" class="p-4 bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-2xl outline-none">
+                </div>
+                <select id="inCat" class="w-full p-4 bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-2xl outline-none">
+                    <option value="Mercado">🛒 Mercado</option>
+                    <option value="Lazer">🍿 Lazer</option>
+                    <option value="Saúde">💊 Saúde</option>
+                    <option value="Contas">🏦 Contas</option>
+                </select>
+                <div class="flex gap-2 pt-4">
+                    <button onclick="closeModal()" class="flex-1 py-4 font-bold text-slate-400">Cancelar</button>
+                    <button onclick="salvar()" class="flex-1 bg-indigo-600 text-white py-4 rounded-2xl font-bold shadow-lg">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let loggedUser = null;
+        let chart = null;
+
+        // --- SISTEMA DE AUTENTICAÇÃO COM SENHA ---
+        function handleAuth(mode) {
+            const user = document.getElementById('authUser').value.trim();
+            const pass = document.getElementById('authPass').value.trim();
+            const users = JSON.parse(localStorage.getItem('sys_users')) || {};
+
+            if(!user || !pass) return Swal.fire('Oops', 'Preencha tudo!', 'warning');
+
+            if(mode === 'signup') {
+                if(users[user]) return Swal.fire('Erro', 'Este usuário já existe!', 'error');
+                users[user] = pass;
+                localStorage.setItem('sys_users', JSON.stringify(users));
+                Swal.fire('Sucesso', 'Conta criada! Faça login.', 'success');
+            } else {
+                if(users[user] === pass) {
+                    loggedUser = user;
+                    iniciarApp();
+                } else {
+                    Swal.fire('Erro', 'Usuário ou senha incorretos.', 'error');
+                }
+            }
+        }
+
+        function iniciarApp() {
+            document.getElementById('authPage').classList.add('hidden');
+            document.getElementById('appInterface').classList.remove('hidden');
+            document.getElementById('displayUserName').innerText = loggedUser;
+            document.getElementById('avatarImg').src = `https://ui-avatars.com/api/?name=${loggedUser}&background=random`;
+            document.getElementById('inData').valueAsDate = new Date();
+            atualizarTudo();
+        }
+
+        function logout() { location.reload(); }
+
+        // --- NAVEGAÇÃO ENTRE TELAS ---
+        function showView(viewId, btn) {
+            document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+            
+            document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active-link'));
+            btn.classList.add('active-link');
+            
+            if(viewId === 'dashView') atualizarTudo();
+        }
+
+        // --- LOGICA DE DADOS ---
+        function openModal() { document.getElementById('modalAdd').classList.remove('hidden'); }
+        function closeModal() { document.getElementById('modalAdd').classList.add('hidden'); }
+
+        function salvar() {
+            const nome = document.getElementById('inNome').value;
+            const preco = parseFloat(document.getElementById('inPreco').value) || 0;
+            const data = document.getElementById('inData').value;
+            const cat = document.getElementById('inCat').value;
+
+            if(!nome || preco <= 0) return Swal.fire('Atenção', 'Dados inválidos!', 'error');
+
+            let db = JSON.parse(localStorage.getItem(`db_${loggedUser}`)) || [];
+            db.push({ id: Date.now(), nome, preco, data, cat });
+            localStorage.setItem(`db_${loggedUser}`, JSON.stringify(db));
+
+            closeModal();
+            atualizarTudo();
+            Swal.fire({ title: 'Salvo!', icon: 'success', timer: 1000, showConfirmButton: false });
+        }
+
+        function remover(id) {
+            let db = JSON.parse(localStorage.getItem(`db_${loggedUser}`)) || [];
+            db = db.filter(i => i.id !== id);
+            localStorage.setItem(`db_${loggedUser}`, JSON.stringify(db));
+            atualizarTudo();
+        }
+
+        function atualizarTudo() {
+            const db = JSON.parse(localStorage.getItem(`db_${loggedUser}`)) || [];
+            const hoje = new Date();
+            let mes = 0, ano = 0, catMap = { Mercado:0, Lazer:0, Saúde:0, Contas:0 };
+            
+            const listContainer = document.getElementById('transacoesContainer');
+            listContainer.innerHTML = db.length ? '' : '<p class="text-slate-400 italic">Nenhuma transação encontrada.</p>';
+
+            db.sort((a,b) => new Date(b.data) - new Date(a.data)).forEach(i => {
+                const d = new Date(i.data + 'T00:00:00');
+                if(d.getFullYear() === hoje.getFullYear()) {
+                    ano += i.preco;
+                    if(d.getMonth() === hoje.getMonth()) mes += i.preco;
+                }
+                catMap[i.cat] += i.preco;
+
+                // Renderiza na tela de listas
+                listContainer.innerHTML += `
+                    <div class="flex items-center justify-between p-5 bg-white rounded-2xl shadow-sm border border-slate-100">
+                        <div class="flex items-center gap-4 text-sm font-bold">
+                            <span class="text-indigo-600">${i.cat}</span>
+                            <span class="text-slate-800">${i.nome}</span>
+                        </div>
+                        <div class="flex items-center gap-6">
+                            <span class="text-slate-400 text-xs">${new Date(i.data+'T00:00:00').toLocaleDateString()}</span>
+                            <span class="font-black font-mono">R$ ${i.preco.toFixed(2)}</span>
+                            <button onclick="remover(${i.id})" class="text-red-300 hover:text-red-500 transition"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('txtMes').innerText = `R$ ${mes.toFixed(2)}`;
+            document.getElementById('txtAno').innerText = `R$ ${ano.toFixed(2)}`;
+            document.getElementById('txtMedia').innerText = db.length ? `R$ ${(ano/db.length).toFixed(2)}` : 'R$ 0,00';
+            
+            renderChart(catMap);
+        }
+
+        function renderChart(data) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if(chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{ label: 'Gastos por Categoria', data: Object.values(data), backgroundColor: '#6366f1', borderRadius: 10 }]
+                },
+                options: { maintainAspectRatio: false }
+            });
+        }
+
+        function gerarPDF() {
+            const db = JSON.parse(localStorage.getItem(`db_${loggedUser}`)) || [];
+            if(!db.length) return Swal.fire('Erro', 'Sem dados!', 'error');
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text(`Relatório de ${loggedUser}`, 14, 15);
+            doc.autoTable({
+                head: [['Data', 'Item', 'Categoria', 'Valor']],
+                body: db.map(i => [i.data, i.nome, i.cat, `R$ ${i.preco.toFixed(2)}`])
+            });
+            doc.save(`Financeiro_${loggedUser}.pdf`);
+        }
+    </script>
+</body>
+</html>
